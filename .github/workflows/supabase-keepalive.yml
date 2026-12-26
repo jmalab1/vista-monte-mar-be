@@ -1,0 +1,20 @@
+name: Supabase DB Keep-Alive
+
+on:
+  schedule:
+    - cron: '0 12 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend API (writes 1 visitor row to Supabase)
+        run: |
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -A "vmm-supabase-keepalive/1.0" "https://casajadecr.com/api/versions")
+          echo "HTTP status: $STATUS"
+          # /api/versions runs visitorTracking middleware (inserting 1 row in Supabase) before returning 401
+          if [ "$STATUS" != "200" ] && [ "$STATUS" != "401" ]; then
+            echo "Unexpected HTTP status: $STATUS"
+            exit 1
+          fi
